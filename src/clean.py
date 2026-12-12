@@ -19,9 +19,8 @@ COLS = [
     "transaction_id", "instance_date", "trans_group_en", "procedure_name_en",
     "reg_type_en", "property_type_en", "property_sub_type_en", "property_usage_en",
     "rooms_en", "has_parking", "procedure_area", "actual_worth", "meter_sale_price",
-    "rent_value", "meter_rent_price", "area_name_en", "master_project_en",
-    "project_name_en", "building_name_en", "nearest_metro_en", "nearest_mall_en",
-    "nearest_landmark_en",
+    "area_name_en", "master_project_en", "project_name_en", "building_name_en",
+    "nearest_metro_en", "nearest_mall_en", "nearest_landmark_en",
 ]
 
 # Basic cleaning
