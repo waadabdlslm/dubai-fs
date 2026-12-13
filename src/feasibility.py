@@ -1,10 +1,11 @@
 """Monthly cash flows for a Dubai flat development.
 
-Includes land, construction, soft costs, contingency, marketing, commission and
-sales receipts. Finance and escrow rules are not included.
+Python port of model/dubai-fs (assumptions & cashflow).xlsx. Includes land,
+construction, soft costs, contingency, marketing, commission and sales receipts.
+Finance and escrow rules are not included.
 
+Areas are in m² (the Excel uses sq ft for some inputs; 1 m² = 10.7639 sq ft).
 Sign convention: money out is negative, money in is positive, in AED.
-Month 0 is the land purchase.
 """
 from dataclasses import dataclass
 
@@ -12,26 +13,56 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import brentq
 
+SQFT_PER_M2 = 10.7639
 COST_COLUMNS = ["land", "construction", "soft_costs", "contingency", "marketing", "commission"]
 
 
 @dataclass(frozen=True)
 class Assumptions:
-    land_cost: float            # AED, paid in month 0
-    construction_cost: float    # AED, total hard cost, spent over construction on an S-curve
-    construction_start: int     # month construction starts
-    construction_months: int    # length of construction; handover is the month after it ends
-    sellable_area_m2: float     # total sellable area of the flats
-    sale_price_per_m2: float    # AED/m², the same for every sale for now
-    sales_start: int            # month the first units are sold
-    sales_months: int           # sales are spread evenly over this many months
-    deposit: float              # share of the price paid at sale
-    during_construction: float  # share paid in equal monthly instalments from the month after sale up to and including handover
-    on_handover: float          # share paid at handover
-    soft_cost_rate: float       # share of each month's construction spend (0.10 in the Excel)
-    contingency_rate: float     # share of each month's construction spend (0.05 in the Excel)
-    marketing_rate: float       # share of the value sold each month, booked in the month of sale (0.03 in the Excel)
-    commission_rate: float      # share of the value sold each month, booked in the month of sale (0.02 in the Excel)
+    sellable_area_m2: float         # total sellable area of the flats
+    built_up_multiplier: float      # built-up area ÷ sellable area: corridors, lobbies, lifts, parking (1.3 in the Excel)
+    land_price_per_m2_plot: float   # AED per m² of plot area
+    plot_ratio: float               # built-up area ÷ plot area
+    land_payment_month: int         # month the land is paid for
+    construction_cost_per_m2: float # AED per m² of built-up area, in month-0 prices
+    construction_escalation: float  # annual rise in construction prices (0.045 in the Excel), applied to each month's spend
+    construction_start: int         # month construction starts
+    construction_months: int        # length of construction; handover is the month after it ends
+    sale_price_per_m2: float        # AED per m² of sellable area, the same for every sale for now
+    sales_start: int                # launch month: the first units are sold
+    sales_months: int               # months from launch until everything is sold
+    deposit: float                  # share of the price paid at booking
+    during_construction: float      # share paid in equal monthly instalments from the month after sale up to and including handover
+    on_handover: float              # share paid at handover
+    soft_cost_rate: float           # share of each month's construction spend (0.15 in the Excel)
+    contingency_rate: float         # share of each month's construction spend (0.075 in the Excel)
+    marketing_rate: float           # share of the value sold each month, booked in the month of sale (0.03 in the Excel)
+    commission_rate: float          # share of the value sold each month, booked in the month of sale (0.02 in the Excel)
+    # Cumulative share of units sold after a given number of months of sales, e.g.
+    # ((3, 0.5), (12, 0.9)) for 50% in 3 months and 90% by month 12 (the Excel's case).
+    # Straight lines between the points, reaching 100% at sales_months. Empty: sold evenly.
+    sales_curve: tuple = ()
+
+    @property
+    def built_up_area_m2(self) -> float:
+        return self.sellable_area_m2 * self.built_up_multiplier
+
+    @property
+    def plot_area_m2(self) -> float:
+        return self.built_up_area_m2 / self.plot_ratio
+
+    @property
+    def land_cost(self) -> float:
+        return self.plot_area_m2 * self.land_price_per_m2_plot
+
+    @property
+    def construction_cost(self) -> float:
+        """Total hard cost in month-0 prices, before escalation."""
+        return self.built_up_area_m2 * self.construction_cost_per_m2
+
+    @property
+    def gross_sales_value(self) -> float:
+        return self.sellable_area_m2 * self.sale_price_per_m2
 
 
 def cash_flows(a: Assumptions) -> pd.DataFrame:
@@ -40,34 +71,43 @@ def cash_flows(a: Assumptions) -> pd.DataFrame:
         raise ValueError("deposit + during_construction + on_handover must add up to 1")
     if a.construction_months < 1 or a.sales_months < 1:
         raise ValueError("construction_months and sales_months must be at least 1")
-    if a.construction_start < 0 or a.sales_start < 0:
-        raise ValueError("construction_start and sales_start cannot be negative")
+    if min(a.construction_start, a.sales_start, a.land_payment_month) < 0:
+        raise ValueError("construction_start, sales_start and land_payment_month cannot be negative")
+
+    # cumulative share sold after k months of sales, k = 0 .. sales_months
+    curve_months = [0] + [m for m, _ in a.sales_curve] + [a.sales_months]
+    curve_shares = [0.0] + [s for _, s in a.sales_curve] + [1.0]
+    if np.any(np.diff(curve_months) <= 0) or np.any(np.diff(curve_shares) < 0):
+        raise ValueError("sales_curve months must rise and stay below sales_months, and shares must not fall")
+    cumulative_sold = np.interp(np.arange(a.sales_months + 1), curve_months, curve_shares)
 
     handover = a.construction_start + a.construction_months
     last_sale = a.sales_start + a.sales_months - 1
-    n = max(handover, last_sale) + 1
+    n = max(handover, last_sale, a.land_payment_month) + 1
+    month = np.arange(n)
 
     land = np.zeros(n)
-    land[0] = -a.land_cost
+    land[a.land_payment_month] = -a.land_cost
 
     # S-curve: cumulative share spent after t of the build is (1 - cos(pi * t)) / 2,
-    # so spending starts slowly, peaks mid-build and tails off before handover
+    # so spending starts slowly, peaks mid-build and tails off before handover.
+    # Each month's spend is then escalated from month-0 prices.
     construction = np.zeros(n)
     progress = np.arange(a.construction_months + 1) / a.construction_months
     construction[a.construction_start:handover] = -a.construction_cost * np.diff((1 - np.cos(np.pi * progress)) / 2)
+    construction *= (1 + a.construction_escalation) ** (month / 12)
 
     receipts = np.zeros(n)
     sold = np.zeros(n)  # value of units sold each month (contract value, not cash)
-    sold_per_month = a.sellable_area_m2 * a.sale_price_per_m2 / a.sales_months
-    sold[a.sales_start:last_sale + 1] = sold_per_month
+    sold[a.sales_start:last_sale + 1] = a.gross_sales_value * np.diff(cumulative_sold)
     for s in range(a.sales_start, last_sale + 1):
         if s >= handover:  # sold after handover: paid in full at sale
-            receipts[s] += sold_per_month
+            receipts[s] += sold[s]
             continue
-        receipts[s] += sold_per_month * a.deposit
+        receipts[s] += sold[s] * a.deposit
         # instalments: months s+1 .. handover inclusive, i.e. handover - s of them
-        receipts[s + 1:handover + 1] += sold_per_month * a.during_construction / (handover - s)
-        receipts[handover] += sold_per_month * a.on_handover
+        receipts[s + 1:handover + 1] += sold[s] * a.during_construction / (handover - s)
+        receipts[handover] += sold[s] * a.on_handover
 
     table = pd.DataFrame(
         {
