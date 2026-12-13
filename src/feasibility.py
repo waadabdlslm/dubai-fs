@@ -1,6 +1,6 @@
 """Monthly cash flows for a Dubai flat development.
 
-Python port of model/dubai-fs (assumptions & cashflow).xlsx. Includes land,
+Python port of model/jvc_fs_model.xlsx. Includes land,
 construction, soft costs, contingency, marketing, commission and sales receipts.
 Finance and escrow rules are not included.
 
@@ -124,6 +124,54 @@ def cash_flows(a: Assumptions) -> pd.DataFrame:
     table["net"] = table.sum(axis=1)
     table["cumulative"] = table["net"].cumsum()
     return table
+
+
+def read_excel_model(path) -> dict:
+    """Base-case inputs and results of the Excel model, looked up by their labels in column A.
+
+    Returns {"inputs": Assumptions, "discount_rate", "hurdle_irr", "outputs": dict}.
+    Values are as Excel last calculated them, so save the workbook in Excel after a change.
+    """
+    import openpyxl
+
+    wb = openpyxl.load_workbook(path, data_only=True)
+
+    def by_label(sheet):
+        return {str(r[0].value).strip(): r[1].value for r in wb[sheet].iter_rows(max_col=2) if r[0].value}
+
+    x, out = by_label("Assumptions"), by_label("Cash Flow")
+    inputs = Assumptions(
+        sellable_area_m2=x["Sellable area (m²) (sq ft)"],  # column B holds the m² figure
+        built_up_multiplier=x["Built-up area (multiplier)"],
+        land_price_per_m2_plot=x["Land price (AED per m² of plot)"],
+        plot_ratio=x["Plot ratio (built-up area ÷ plot area)"],
+        land_payment_month=x["Land payment month"],
+        construction_cost_per_m2=x["Construction cost per sq ft of built-up area (AED)"] * SQFT_PER_M2,
+        construction_escalation=x["Construction cost escalation (annual)"],
+        construction_start=x["Construction start month"],
+        construction_months=x["Construction duration (months)"],
+        sale_price_per_m2=x["Sales price per sq ft (AED)"] * SQFT_PER_M2,
+        sales_start=x["Launch month"],
+        sales_months=x["Sales period (months)"],
+        deposit=x["Payment plan: at booking"],
+        during_construction=x["Payment plan: during construction"],
+        on_handover=x["Payment plan: at handover"],
+        soft_cost_rate=x["Soft costs (% of hard costs)"],
+        contingency_rate=x["Contingency (% of hard costs)"],
+        marketing_rate=x["Marketing (% of sales)"],
+        commission_rate=x["Agent commission (% of sales)"],
+        sales_curve=((3, x["Share of sales in the first 3 months"]), (12, x["Share of sales by month 12"])),
+    )
+    outputs = {
+        "irr_annual": out["IRR (annual)"],
+        "npv": out["NPV at discount rate (AED)"],
+        "peak_funding": out["Peak funding (AED)"],
+        "peak_funding_month": out["Peak funding month"],
+        "profit": out["Profit (AED)"],
+        "total_cost": out["Total cost (AED)"],
+    }
+    return {"inputs": inputs, "discount_rate": x["Discount rate (annual)"],
+            "hurdle_irr": x["Hurdle IRR (annual)"], "outputs": outputs}
 
 
 def summary(table: pd.DataFrame, annual_discount_rate: float) -> dict:

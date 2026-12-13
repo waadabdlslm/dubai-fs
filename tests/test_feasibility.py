@@ -7,9 +7,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from feasibility import SQFT_PER_M2, Assumptions, cash_flows, summary  # noqa: E402
+from feasibility import Assumptions, cash_flows, read_excel_model, summary  # noqa: E402
 
-EXCEL = ROOT / "model" / "dubai-fs (assumptions & cashflow).xlsx"
+EXCEL = ROOT / "model" / "jvc_fs_model.xlsx"
 
 BASE = Assumptions(
     sellable_area_m2=20_000, built_up_multiplier=1.25, land_price_per_m2_plot=12_500, plot_ratio=6.25,
@@ -55,53 +55,10 @@ def test_land_cost_from_plot_ratio():
     assert -cash_flows(BASE)["land"].sum() == pytest.approx(20_000 * 1.25 / 6.25 * 12_500)
 
 
-def read_excel_base_case(path):
-    """Inputs and results of the Excel model, looked up by their labels in column A."""
-    import openpyxl
-
-    wb = openpyxl.load_workbook(path, data_only=True)  # values as last calculated by Excel
-
-    def by_label(sheet):
-        return {str(r[0].value).strip(): r[1].value for r in wb[sheet].iter_rows(max_col=2) if r[0].value}
-
-    x, out = by_label("Assumptions"), by_label("Cash Flow")
-    inputs = Assumptions(
-        sellable_area_m2=x["Sellable area (m²) (sq ft)"],  # column B holds the m² figure
-        built_up_multiplier=x["Built-up area (multiplier)"],
-        land_price_per_m2_plot=x["Land price (AED per m² of plot)"],
-        plot_ratio=x["Plot ratio (built-up area ÷ plot area)"],
-        land_payment_month=x["Land payment month"],
-        construction_cost_per_m2=x["Construction cost per sq ft of built-up area (AED)"] * SQFT_PER_M2,
-        construction_escalation=x["Construction cost escalation (annual)"],
-        construction_start=x["Construction start month"],
-        construction_months=x["Construction duration (months)"],
-        sale_price_per_m2=x["Sales price per sq ft (AED)"] * SQFT_PER_M2,
-        sales_start=x["Launch month"],
-        sales_months=x["Sales period (months)"],
-        deposit=x["Payment plan: at booking"],
-        during_construction=x["Payment plan: during construction"],
-        on_handover=x["Payment plan: at handover"],
-        soft_cost_rate=x["Soft costs (% of hard costs)"],
-        contingency_rate=x["Contingency (% of hard costs)"],
-        marketing_rate=x["Marketing (% of sales)"],
-        commission_rate=x["Agent commission (% of sales)"],
-        sales_curve=((3, x["Share of sales in the first 3 months"]), (12, x["Share of sales by month 12"])),
-    )
-    outputs = {
-        "irr_annual": out["IRR (annual)"],
-        "npv": out["NPV at discount rate (AED)"],
-        "peak_funding": out["Peak funding (AED)"],
-        "peak_funding_month": out["Peak funding month"],
-        "profit": out["Profit (AED)"],
-        "total_cost": out["Total cost (AED)"],
-    }
-    return inputs, x["Discount rate (annual)"], outputs
-
-
 @pytest.mark.skipif(not EXCEL.exists(), reason=f"{EXCEL.name} not found")
 def test_matches_excel_at_base_case():
-    inputs, discount_rate, excel = read_excel_base_case(EXCEL)
-    result = summary(cash_flows(inputs), discount_rate)
+    model = read_excel_model(EXCEL)
+    result, excel = summary(cash_flows(model["inputs"]), model["discount_rate"]), model["outputs"]
     assert result["irr_annual"] == pytest.approx(excel["irr_annual"], abs=1e-4)  # within 0.01 percentage points
     assert result["npv"] == pytest.approx(excel["npv"], rel=1e-3)
     assert result["peak_funding"] == pytest.approx(excel["peak_funding"], rel=1e-3)

@@ -1,0 +1,223 @@
+{
+  "units": "Money in AED; rates and probabilities as decimals (0.1663 = 16.63%); prices per sq ft where the key says so, land per m² of plot",
+  "project": "Al Barsha South Fourth (JVC) apartments, model/jvc_fs_model.xlsx",
+  "generated": "2026-12-13",
+  "hurdle_irr": 0.2,
+  "discount_rate": 0.125,
+  "base_case": {
+    "sale_price_per_sqft": 1600.0,
+    "revenue": 256000000.0,
+    "total_cost": 224468874.0,
+    "profit": 31531126.0,
+    "margin_on_cost": 0.1405,
+    "irr": 0.1663,
+    "npv": 5995553.0,
+    "peak_funding": 85115639.0,
+    "peak_funding_month": 30
+  },
+  "monte_carlo": {
+    "scenarios": 10000,
+    "weak_market_probability": 0.4444,
+    "cost_overrun": "replaces_contingency",
+    "p_irr_below_hurdle": 0.6645,
+    "p_npv_negative": 0.4848,
+    "irr_p10": -0.0013,
+    "irr_p50": 0.1309,
+    "irr_p90": 0.3402,
+    "peak_funding_p90": 122970882.0,
+    "by_market": {
+      "normal": {
+        "scenarios": 5603,
+        "p_irr_below_hurdle": 0.4037,
+        "p_npv_negative": 0.149,
+        "irr_p50": 0.225
+      },
+      "weak": {
+        "scenarios": 4397,
+        "p_irr_below_hurdle": 0.9968,
+        "p_npv_negative": 0.9127,
+        "irr_p50": 0.0405
+      }
+    }
+  },
+  "sensitivity": [
+    {
+      "weak_probability": 0.2,
+      "overrun": "replaces_contingency",
+      "overrun_low": -0.025,
+      "overrun_high": 0.175,
+      "price_shift": -0.0296,
+      "p_irr_below_hurdle": 0.6532,
+      "p_npv_negative": 0.4134,
+      "irr_p50": 0.1499
+    },
+    {
+      "weak_probability": 0.2,
+      "overrun": "on_top_of_contingency",
+      "overrun_low": 0.0,
+      "overrun_high": 0.2,
+      "price_shift": -0.0296,
+      "p_irr_below_hurdle": 0.8538,
+      "p_npv_negative": 0.6704,
+      "irr_p50": 0.0711
+    },
+    {
+      "weak_probability": 0.3,
+      "overrun": "replaces_contingency",
+      "overrun_low": -0.025,
+      "overrun_high": 0.175,
+      "price_shift": -0.0155,
+      "p_irr_below_hurdle": 0.6517,
+      "p_npv_negative": 0.4328,
+      "irr_p50": 0.1479
+    },
+    {
+      "weak_probability": 0.3,
+      "overrun": "on_top_of_contingency",
+      "overrun_low": 0.0,
+      "overrun_high": 0.2,
+      "price_shift": -0.0155,
+      "p_irr_below_hurdle": 0.8347,
+      "p_npv_negative": 0.6656,
+      "irr_p50": 0.0697
+    },
+    {
+      "weak_probability": 0.4444,
+      "overrun": "replaces_contingency",
+      "overrun_low": -0.025,
+      "overrun_high": 0.175,
+      "price_shift": 0.0048,
+      "p_irr_below_hurdle": 0.6645,
+      "p_npv_negative": 0.4848,
+      "irr_p50": 0.1309
+    },
+    {
+      "weak_probability": 0.4444,
+      "overrun": "on_top_of_contingency",
+      "overrun_low": 0.0,
+      "overrun_high": 0.2,
+      "price_shift": 0.0048,
+      "p_irr_below_hurdle": 0.8227,
+      "p_npv_negative": 0.678,
+      "irr_p50": 0.0615
+    }
+  ],
+  "risk_drivers": [
+    {
+      "input": "Sale price (AED/sq ft)",
+      "low": 1410.0,
+      "high": 1838.0,
+      "low_label": "1,410",
+      "high_label": "1,838",
+      "irr_low": 0.0142,
+      "irr_high": 0.3618,
+      "swing": 0.3476
+    },
+    {
+      "input": "Land price (AED/m² of plot)",
+      "low": 5100.0,
+      "high": 11649.0,
+      "low_label": "5,100",
+      "high_label": "11,649",
+      "irr_low": 0.2973,
+      "irr_high": 0.0129,
+      "swing": 0.2844
+    },
+    {
+      "input": "Construction cost (AED/sq ft)",
+      "low": 510.0,
+      "high": 690.0,
+      "low_label": "510",
+      "high_label": "690",
+      "irr_low": 0.3173,
+      "irr_high": 0.0334,
+      "swing": 0.2839
+    },
+    {
+      "input": "Soft costs (% of hard cost)",
+      "low": 0.15,
+      "high": 0.25,
+      "low_label": "15%",
+      "high_label": "25%",
+      "irr_low": 0.1663,
+      "irr_high": 0.0917,
+      "swing": 0.0746
+    },
+    {
+      "input": "Construction duration (months)",
+      "low": 30.0,
+      "high": 42.0,
+      "low_label": "30",
+      "high_label": "42",
+      "irr_low": 0.1663,
+      "irr_high": 0.1155,
+      "swing": 0.0508
+    },
+    {
+      "input": "Cost escalation (a year)",
+      "low": 0.03,
+      "high": 0.06,
+      "low_label": "3.0%",
+      "high_label": "6.0%",
+      "irr_low": 0.1891,
+      "irr_high": 0.1435,
+      "swing": 0.0456
+    },
+    {
+      "input": "Sales pace",
+      "low": 29,
+      "high": 18,
+      "low_label": "29m, 18%/48%",
+      "high_label": "18m, 51%/90%",
+      "irr_low": 0.1272,
+      "irr_high": 0.1673,
+      "swing": 0.0401
+    },
+    {
+      "input": "Contingency (% of hard cost)",
+      "low": 0.05,
+      "high": 0.1,
+      "low_label": "5.0%",
+      "high_label": "10.0%",
+      "irr_low": 0.1858,
+      "irr_high": 0.1471,
+      "swing": 0.0387
+    }
+  ],
+  "breakeven_price_per_sqft": {
+    "base_sales_pace": 1642.0,
+    "weak_market_sales_pace": 1723.0
+  },
+  "residual_land_value": {
+    "excel_land_cost": 46802367.0,
+    "base_sales_pace": 42556867.0,
+    "base_sales_pace_per_m2_plot": 6607.0,
+    "weak_market_sales_pace": 34859094.0,
+    "weak_market_sales_pace_per_m2_plot": 5412.0
+  },
+  "stress_test": {
+    "name": "2017-2019 again",
+    "price_change": -0.1605,
+    "price_fall_period": "2017Q2 to 2019Q2",
+    "sale_price_per_sqft": 1343.0,
+    "sales_months": 29,
+    "sales_curve": [
+      [
+        3,
+        0.18
+      ],
+      [
+        12,
+        0.48
+      ]
+    ],
+    "revenue": 214910074.0,
+    "total_cost": 222414377.0,
+    "profit": -7504304.0,
+    "margin_on_cost": -0.0337,
+    "irr": -0.0311,
+    "npv": -28807587.0,
+    "peak_funding": 126080484.0,
+    "peak_funding_month": 29
+  }
+}
