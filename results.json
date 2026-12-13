@@ -40,6 +40,36 @@
       }
     }
   },
+  "sales_paces": {
+    "strong": {
+      "label": "Strong market, 2021-2023 launches",
+      "sales_months": 18,
+      "sales_curve": [
+        [
+          3,
+          0.51
+        ],
+        [
+          12,
+          0.9
+        ]
+      ]
+    },
+    "weak": {
+      "label": "Weak market, 2017-2019 launches",
+      "sales_months": 29,
+      "sales_curve": [
+        [
+          3,
+          0.18
+        ],
+        [
+          12,
+          0.48
+        ]
+      ]
+    }
+  },
   "sensitivity": [
     {
       "weak_probability": 0.2,
